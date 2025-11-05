@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IT2090 - Professional Skills Quiz</title>
+<style>
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Sinhala', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        background-color: #f0f2f5;
+        color: #333;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+    }
+    #quiz-container {
+        background-color: #ffffff;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        width: 100%;
+        max-width: 850px;
+        overflow: hidden;
+    }
+    #header {
+        background: linear-gradient(135deg, #4A90E2, #50E3C2);
+        color: white;
+        padding: 20px;
+        text-align: center;
+    }
+    h2 {
+        margin: 0;
+        font-size: 1.5em;
+    }
+    #timer {
+        font-size: 1.8em;
+        font-weight: bold;
+        color: #fff;
+        background-color: rgba(0,0,0,0.2);
+        padding: 5px 15px;
+        border-radius: 5px;
+        margin-top: 15px;
+        display: inline-block;
+        letter-spacing: 2px;
+    }
+    #question-area {
+        padding: 25px;
+    }
+    #question-text {
+        font-size: 1.2em;
+        font-weight: 500;
+        margin-bottom: 20px;
+        line-height: 1.5;
+    }
+    #options-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .option {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        padding: 15px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+    .option.no-hover {
+        cursor: default;
+    }
+    .option:not(.no-hover):hover {
+        background-color: #e9ecef;
+        border-color: #adb5bd;
+    }
+    .option.correct {
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+        color: #155724;
+        font-weight: bold;
+    }
+    .option.incorrect {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+        color: #721c24;
+    }
+    #feedback {
+        padding: 20px 25px 5px 25px;
+        display: none; /* Initially hidden */
+    }
+    #feedback.show {
+        display: block;
+    }
+    #explanation-text {
+        font-style: italic;
+        margin-top: 10px;
+        color: #555;
+        line-height: 1.6;
+    }
+    #navigation-palette {
+        padding: 20px 25px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+        gap: 8px;
+        border-top: 1px solid #e9ecef;
+        max-height: 160px;
+        overflow-y: auto;
+    }
+    .nav-item {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 40px;
+        height: 40px;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        background-color: #f8f9fa; /* Unanswered */
+        color: #333;
+    }
+    .nav-item.current {
+        background-color: #007bff; /* Current */
+        color: white;
+        border-color: #0056b3;
+    }
+    .nav-item.answered-correct {
+        background-color: #28a745; /* Correct */
+        color: white;
+        border-color: #1e7e34;
+    }
+    .nav-item.answered-incorrect {
+        background-color: #dc3545; /* Incorrect */
+        color: white;
+        border-color: #bd2130;
+    }
+    #footer {
+        padding: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+    }
+    #progress-text {
+        font-size: 0.9em;
+        color: #6c757d;
+        font-weight: bold;
+    }
+    .nav-btn {
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1em;
+        transition: background-color 0.2s;
+    }
+    #next-btn {
+        background-color: #28a745;
+    }
+    #back-btn {
+        background-color: #ffc107;
+        color: #212529;
+    }
+    .nav-btn:disabled {
+        background-color: #6c757d;
+        cursor: not-allowed;
+    }
+</style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="header">
+        <h2>IT2090 Professional Skills - Past Paper Quiz (Oct 2019)</h2>
+        <div id="timer">00:00</div>
+    </div>
+    <div id="question-area">
+        <p id="question-text"></p>
+        <ul id="options-list"></ul>
+    </div>
+    <div id="feedback">
+        <p id="explanation-text"></p>
+    </div>
+    <div id="navigation-palette"></div>
+    <div id="footer">
+        <button id="back-btn" class="nav-btn">Back</button>
+        <span id="progress-text"></span>
+        <button id="next-btn" class="nav-btn">Next</button>
+    </div>
+</div>
+
+<script>
+const quizData = [
+    {
+        question: "1. What are the three components of \"Attitude\"?",
+        options: ["Foundation, Focus, Future", "Affect, Cognition, Behaviour", "Feeling, Belief, Character", "Value, Attitude, Belief"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: ආකල්පයක් (Attitude) ප්‍රධාන සංරචක 3 කින් සමන්විත වේ: Affect (හැඟීම්), Cognition (සිතුවිලි/දැනුම), සහ Behaviour (හැසිරීම)."
+    },
+    {
+        question: "2. Select a negative attitude out of the following statements;",
+        options: ["Believes everything happens for the best", "Believes best days are in the past", "Always see opportunities", "Proceed to solve problems"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: සෘණාත්මක ආකල්පයක් (Negative Attitude) යනු අශුභවාදී, අතීතය ගැන සිතමින් පසුතැවෙන ස්වභාවයයි. 'හොඳම දවස් තිබුනේ අතීතයේ' යැයි සිතීම ඊට උදාහරණයකි."
+    },
+    {
+        question: "3. What is not a \"good character\"?",
+        options: ["Understanding, caring about and acting on core ethical values.", "Knowing good, desiring the good and doing the good.", "Honest, Responsible, hard working and caring for others", "Pessimistic, looking for other's shortcomings and unable to handle critical situations"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: 'හොඳ චරිතයක්' නොවන ලක්ෂණ නම් අශුභවාදී වීම (Pessimistic), අනුන්ගේ අඩුපාඩු සෙවීම සහ විවේචනාත්මක අවස්ථා කළමනාකරණය කරගැනීමට නොහැකි වීමයි."
+    },
+    {
+        question: "4. In which stage of the Gibb's reflective cycle discuss how well things went, good and bad about the situation.",
+        options: ["Description", "Feelings", "Evaluation", "Conclusion"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Gibb's reflective cycle හී 'Evaluation' (ඇගයීම) අවධියේදී, සිදුවීම කෙතරම් හොඳින් හෝ නරකින් සිදු වූවාද යන්න සහ එහි හොඳ සහ නරක පැති සාකච්ඡා කරයි."
+    },
+    {
+        question: "5. What is meant by SMART plan ?",
+        options: ["Strengths, Measurable, Actions, Relevant, Time bound", "Strenghts, Measurable, Actions, Reflecting, Time bound", "Specific, Manageable, Achievable, Relevant, Testable", "Specific, Measurable, Achievable, Relevant, Time bound"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: SMART යනු ඉලක්ක තැබීමේ (Goal Setting) ක්‍රමවේදයකි. S-Specific (නිශ්චිත), M-Measurable (මැනිය හැකි), A-Achievable (ළඟා විය හැකි), R-Relevant (අදාළ), T-Time bound (කාල රාමුවකට යටත්)."
+    },
+    {
+        question: "6. Select the incorrect statement which describe in Johari Window Model,",
+        options: ["Close area that we are richer and more complex than which we and others identified as Hidden area", "Blind area demonstrates the things that do not know by us, but others can see more clearly.", "Open area is the part which we aware and which is known to others", "Area that cannot be known to others unless we disclose it is the Hidden area"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: Johari Window හි Hidden area (සැඟවුණු ප්‍රදේශය) යනු අප දන්නා නමුත් අන් අය නොදන්නා දේවල්ය. 'Close area' යනු සම්මත යෙදුමක් නොවන අතර, 'Unknown' (නොදන්නා) ප්‍රදේශය යනු අපවත් අන් අයවත් නොදන්නා දේවල්ය. ප්‍රකාශය 'a' වැරදි ලෙස 'Hidden area' විස්තර කරයි."
+    },
+    {
+        question: "7. What is the correct order of the Tuckman's Team Life Cycle?",
+        options: ["Storming, Forming, Norming, Performing, Adjourning", "Norming, Forming, Storming, Adjourning, Performing", "Forming, Storming, Norming, Performing, Adjourning", "Norming, Storming, Forming, Adjourning, Performing"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Bruce Tuckman ගේ කණ්ඩායම් සංවර්ධන අදියරවල (Team Life Cycle) නිවැරදි පිළිවෙල: Forming (ඇරඹුම), Storming (ගැටුම්), Norming (සම්මත), Performing (ක්‍රියාත්මක), Adjourning (විසුරුවා හැරීම)."
+    },
+    {
+        question: "8. What is not a problem of Roles in a Team?",
+        options: ["Role Overload", "Role re-delegation", "Role Ambiguity", "Role Conflict"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: කණ්ඩායමක භූමිකාවන් (Roles) සම්බන්ධ ගැටළු ලෙස Role Overload (වැඩ අධික වීම), Role Ambiguity (භූමිකාව අපැහැදිලි වීම), සහ Role Conflict (භූමිකා ගැටුම්) හැඳින්වේ. 'Role re-delegation' (භූමිකා නැවත පැවරීම) යනු ගැටළුවක් නොව, විසඳුමක් හෝ කළමනාකරණ ක්‍රියාවලියකි."
+    },
+    {
+        question: "9. A successful team is not;",
+        options: ["Working together towards a common goal", "Having mutual respect for members", "Reluctant to contribute from the point of view of someone else's role", "Having diversity of member experiences"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: සාර්ථක කණ්ඩායමක් පොදු ඉලක්කයකට වැඩ කරයි, අන්‍යෝන්‍ය ගෞරවය ඇත, සහ විවිධත්වයෙන් යුක්ත වේ. 'අන් අයගේ භූමිකාවන්ට දායක වීමට මැළි වීම' සාර්ථක කණ්ඩායමක ලක්ෂණයක් *නොවේ*."
+    },
+    {
+        question: "10. What is not a benefit of Team Diversity?",
+        options: ["High turnover rate", "Creates innovation", "Grows the talent pool", "Improves performance"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: කණ්ඩායම් විවිධත්වයේ (Team Diversity) වාසි නම් නවෝත්පාදනය (innovation), දක්ෂතා සංචිතය (talent pool) වර්ධනය වීම සහ ක්‍රියාකාරීත්වය (performance) දියුණු වීමයි. 'High turnover rate' (සේවකයන් ඉවත්ව යාමේ ඉහළ අනුපාතය) යනු විවිධත්වය නිසි ලෙස කළමනාකරණය නොකළහොත් ඇතිවිය හැකි අභියෝගයක් මිස, වාසියක් නොවේ."
+    },
+    {
+        question: "11. What is the incorrect statement about \"Team Diversity\"?",
+        options: ["Cultural issue can affect team interaction through different understandings.", "Religion will hinder expressing many viewpoints in decision making.", "Gender diversity will offer enhanced collaboration when working in teams.", "Age differences will help bring different mindsets and opinions and strengths new ideas."],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: ආගමික විවිධත්වය (Religion) තීරණ ගැනීමේදී විවිධ දෘෂ්ටිකෝණ ප්‍රකාශ කිරීමට 'බාධාවක්' (hinder) වන බව පැවසීම වැරදිය. විවිධත්වය නිසි ලෙස කළමනාකරණය කළ විට, එය වඩාත් පුළුල් දෘෂ්ටිකෝණ ලබා ගැනීමට උපකාරී වේ."
+    },
+    {
+        question: "12. The first step in decision making is to,",
+        options: ["Establish specific goals and objectives", "Establish priorities", "Identify and define the problem", "Determine course of the problems"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: ඕනෑම තීරණ ගැනීමේ ක්‍රියාවලියක (Decision Making) පළමු සහ වැදගත්ම පියවර වන්නේ විසඳිය යුතු 'ගැටලුව නිවැරදිව හඳුනා ගැනීම' (Identify and define the problem) යි."
+    },
+    {
+        question: "13. Contingency theory of leadership explains:",
+        options: ["That Leader is concerned with the interaction of 3 areas, i.e. Task, Team, and Individual", "That leadership style depends on leader's behavior and actions, rather than their traits and skills", "That there is no single style of leadership appropriate to all situations", "That leader continuously keeps his/her focus on Four P's - Purpose, People, Planet, Probity"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: Contingency Theory (අවස්ථානෝචිත න්‍යාය) මඟින් පැහැදිලි කරන්නේ 'සියලුම අවස්ථා සඳහා ගැලපෙන එකම නායකත්ව ශෛලියක් නොමැති' බවත්, නායකයා අවස්ථාවට ගැලපෙන ලෙස තම ශෛලිය වෙනස් කළ යුතු බවත්ය."
+    },
+    {
+        question: "14. A process in which a group of individuals generate and state ideas, but in which the rules prohibit questioning, evaluating, or rejecting any ideas, even if they seem ridiculous is called:",
+        options: ["Delphi techniques", "Brainstorming", "Affinity grouping", "Six-thinking Hats"],
+        correct: 1,
+        explanation: "පැහැදිලි කිරීම: Brainstorming (පරිකල්පන කුණාටුව) යනු අදහස් ජනනය කිරීමේ ක්‍රමයකි. මෙහි මූලික නීතිය නම්, කිසිදු අදහසක් විවේචනය කිරීමෙන්, ඇගයීමෙන් හෝ ප්‍රතික්ෂේප කිරීමෙන් තොරව, හැකි තරම් අදහස් ප්‍රමාණයක් ජනනය කිරීමයි."
+    },
+    {
+        question: "15. Features of a thinking environment in decision making does not include",
+        options: ["Appreciation and criticism", "Incisive questions", "Emotional release", "Competition"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: ඵලදායී චින්තන පරිසරයක (thinking environment) අගය කිරීම (Appreciation), ගැඹුරු ප්‍රශ්න (Incisive questions) සහ හැඟීම් නිදහස් කිරීම (Emotional release) අඩංගු විය හැක. නමුත් 'තරඟකාරීත්වය' (Competition) බොහෝ විට නිදහස් චින්තනයට සහ සහයෝගීතාවයට බාධාවක් වේ."
+    },
+    {
+        question: "16. The disparity that results from one group's access to digital technology and another group's lack of access is known as the",
+        options: ["Internet inequality", "Identity inequity", "Digital imbalance", "Digital divide"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: 'Digital Divide' (ඩිජිටල් බෙදීම) යනු ඩිජිටල් තාක්ෂණයට ප්‍රවේශය ඇති අය සහ ප්‍රවේශය නොමැති අය අතර ඇති පරතරය හැඳින්වීමට භාවිතා කරන සම්මත යෙදුමයි."
+    },
+    {
+        question: "17. According to Time Management matrix, effective professionals spend most of their time:",
+        options: ["Not urgent, Important quadrant", "Urgent, Important quadrant", "Important, Effective quadrant", "Not urgent, Effective quadrant"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: Eisenhower's Time Management Matrix (කාල කළමනාකරණ න්‍යාසය) අනුව, වඩාත්ම ඵලදායී වෘත්තිකයන් තම වැඩිම කාලයක් වැය කරන්නේ 'හදිසි නොවන නමුත් වැදගත්' (Not urgent, Important - Quadrant 2) කාර්යයන් සඳහා ය. (උදා: සැලසුම් කිරීම, සබඳතා ගොඩනැගීම, ව්‍යායාම)."
+    },
+    {
+        question: "18. Most important aspect in ranking tasks in a To-Do list is:",
+        options: ["Deadlines", "Sequence of tasks", "Our goals", "Our commitments"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: To-Do ලැයිස්තුවක කාර්යයන් ශ්‍රේණිගත කිරීමේදී, නියමිත දින (Deadlines) සහ අනුපිළිවෙල (Sequence) වැදගත් වුවද, වඩාත්ම වැදගත් සාධකය වන්නේ එම කාර්යය 'අපගේ මූලික ඉලක්ක' (Our goals) සඳහා කොතරම් දායකත්වයක් සපයන්නේද යන්නයි."
+    },
+    {
+        question: "19. This is not a primary function of professional code of ethics of a professional body",
+        options: ["Validate the members", "Guide the members", "Discipline the members", "Explain the responsibilities of the members"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: වෘත්තීය ආචාර ධර්ම පද්ධතියක (Code of Ethics) ප්‍රධාන කාර්යයන් වන්නේ සාමාජිකයන්ට මග පෙන්වීම (Guide), විනය පවත්වා ගැනීම (Discipline) සහ වගකීම් පැහැදිලි කිරීමයි (Explain responsibilities). සාමාජිකයන් 'වලංගු කිරීම' (Validate) යනු ආචාර ධර්ම පද්ධතියේ ප්‍රාථමික කාර්යයක් නොව, සාමාජිකත්වය ලබාදීමේ ක්‍රියාවලියේ කොටසකි."
+    },
+    {
+        question: "20. Attributes of a profession do not include:",
+        options: ["Accreditation", "Certification", "Investigation", "Code of ethics"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: වෘත්තියක (Profession) ලක්ෂණ අතරට පිළිගත් අධ්‍යාපන සුදුසුකම් (Accreditation), සහතික කිරීම (Certification) සහ ආචාර ධර්ම පද්ධතියක් (Code of ethics) ඇතුළත් වේ. 'විමර්ශනය' (Investigation) යනු වෘත්තියක පොදු ලක්ෂණයක් නොව, ආචාර ධර්ම කඩ වූ විට සිදුවන විනය ක්‍රියාමාර්ගයක කොටසකි."
+    },
+    {
+        question: "21. A trademark is a;",
+        options: ["legal protection for information on foreign products.", "Legal protection for intellectual works.", "Legal protection for a product exported to another country.", "word, symbol, name or device that a business uses to identify its goods."],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: 'වෙළඳ ලකුණක්' (Trademark) යනු ව්‍යාපාරයක් තම භාණ්ඩ හෝ සේවා (goods) අන් අයගෙන් වෙන්කර හඳුනා ගැනීමට භාවිතා කරන වචනයක්, සංකේතයක්, නමක් හෝ නිර්මාණයකි."
+    },
+    {
+        question: "22. Licensing arrangements do not create:",
+        options: ["income sources", "market presence", "new ownership to IP", "opportunity to transfer technology"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: බුද්ධිමය දේපල (IP) සඳහා 'බලපත්‍ර ලබා දීමෙන්' (Licensing) ආදායම් මාර්ග, වෙළඳපල ප්‍රවේශය සහ තාක්ෂණය හුවමාරු කිරීමේ අවස්ථා නිර්මාණය වේ. නමුත්, බලපත්‍ර දීම යනු අයිතිය පැවරීමක් *නොවේ*. 'අයිතිය' (Ownership) තවමත් මුල් හිමිකරු සතුවම පවතී."
+    },
+    {
+        question: "23. Which one of the following is an advantage of the small firm in the innovation process?",
+        options: ["Ability of the entrepreneur to carry out multiple tasks", "Ability to raise finance", "Ability to carry out R&D", "Ability of the entrepreneur to act on new ideas or product development"],
+        correct: 3,
+        explanation: "පැහැදිලි කිරීම: කුඩා ව්‍යාපාරවලට (small firm) මූල්‍ය සම්පත් (finance) හෝ විශාල R&D (පර්යේෂණ) අඩු වුවත්, ඔවුන්ගේ ප්‍රධාන වාසිය නම් 'නව අදහස් සඳහා ඉක්මනින් ක්‍රියාත්මක වීමේ හැකියාවයි' (Ability to act on new ideas). ඔවුන්ට ඇත්තේ අඩු නිලධාරිවාදයක් සහ වේගවත් තීරණ ගැනීමේ හැකියාවකි."
+    },
+    {
+        question: "24. ________ shows the process of creating something new.",
+        options: ["Innovation", "Business model", "Modeling", "Creative flexibility"],
+        correct: 0,
+        explanation: "පැහැදිලි කිරීම: 'නවෝත්පාදනය' (Innovation) යනු අලුත් දෙයක් නිර්මාණය කිරීමේ ක්‍රියාවලියයි."
+    },
+    {
+        question: "25. What is the incorrect classification of external factors of a business?",
+        options: ["Lifestyle trends is a social factor", "Taxation is a political factor", "Research funding is a technological factor", "Exchange rate is an economic factor"],
+        correct: 2,
+        explanation: "පැහැදිලි කිරීම: PEST විශ්ලේෂණයට අනුව, ජීවන රටා (Lifestyle) සමාජීය (Social) සාධකයකි. බදු (Taxation) දේශපාලනික (Political) සාධකයකි. විනිමය අනුපාත (Exchange rate) ආර්ථික (Economic) සාධකයකි. 'පර්යේෂණ අරමුදල්' (Research funding) යනු තාක්ෂණික (Technological) සාධකයකට වඩා ආර්ථික හෝ දේශපාලනික සාධකයකි."
+    }
+];
+
+
+// ------------- QUIZ LOGIC (User's Original Code) -------------
+
+const questionTextEl = document.getElementById('question-text');
+const optionsListEl = document.getElementById('options-list');
+const feedbackEl = document.getElementById('feedback');
+const explanationTextEl = document.getElementById('explanation-text');
+const nextBtn = document.getElementById('next-btn');
+const backBtn = document.getElementById('back-btn');
+const progressTextEl = document.getElementById('progress-text');
+const quizContainer = document.getElementById('quiz-container');
+const timerEl = document.getElementById('timer');
+const navPaletteEl = document.getElementById('navigation-palette');
+
+// You can change the quiz time here (in minutes)
+const quizTimeInMinutes = 30; // Changed to 30 mins for 25 questions
+let timeRemaining = quizTimeInMinutes * 60;
+let timerInterval;
+let quizFinished = false;
+
+let currentQuestionIndex = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+
+function startTimer() {
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function updateTimer() {
+    if (quizFinished) return;
+    timeRemaining--;
+    const minutes = Math.floor(timeRemaining / 60);
+    let seconds = timeRemaining % 60;
+
+    seconds = seconds < 10 ? '0' + seconds : seconds;
+    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+
+    timerEl.innerText = `${minutesStr}:${seconds}`;
+
+    if (timeRemaining <= 0) {
+        clearInterval(timerInterval);
+        showResults(true); // true indicates time is up
+    }
+}
+
+function renderNavigationPalette() {
+    navPaletteEl.innerHTML = '';
+    for (let i = 0; i < quizData.length; i++) {
+        const navItem = document.createElement('div');
+        navItem.innerText = i + 1;
+        navItem.classList.add('nav-item');
+        navItem.dataset.index = i;
+        navItem.addEventListener('click', (e) => {
+            jumpToQuestion(parseInt(e.target.dataset.index));
+        });
+        navPaletteEl.appendChild(navItem);
+    }
+    updateNavigationPalette();
+}
+
+function updateNavigationPalette() {
+    const navItems = navPaletteEl.children;
+    for (let i = 0; i < navItems.length; i++) {
+        const item = navItems[i];
+        item.classList.remove('current', 'answered-correct', 'answered-incorrect');
+
+        if (userAnswers[i] !== null) {
+            if (userAnswers[i] === quizData[i].correct) {
+                item.classList.add('answered-correct');
+            } else {
+                item.classList.add('answered-incorrect');
+            }
+        }
+        
+        if (i === currentQuestionIndex) {
+            item.classList.add('current');
+        }
+    }
+}
+
+function jumpToQuestion(index) {
+    if (index >= 0 && index < quizData.length) {
+        currentQuestionIndex = index;
+        loadQuestion();
+    }
+}
+
+function loadQuestion() {
+    const currentQuestion = quizData[currentQuestionIndex];
+    questionTextEl.innerText = currentQuestion.question;
+    optionsListEl.innerHTML = '';
+    feedbackEl.classList.remove('show');
+    
+    backBtn.disabled = currentQuestionIndex === 0;
+    nextBtn.disabled = userAnswers[currentQuestionIndex] === null;
+
+    if (currentQuestionIndex === quizData.length - 1) {
+        nextBtn.innerText = 'Show Results';
+    } else {
+        nextBtn.innerText = 'Next';
+    }
+
+    currentQuestion.options.forEach((option, index) => {
+        const li = document.createElement('li');
+        li.innerHTML = option;
+        li.classList.add('option');
+        li.dataset.index = index;
+        
+        if (userAnswers[currentQuestionIndex] === null) {
+            li.addEventListener('click', selectAnswer);
+        } else {
+            li.classList.add('no-hover');
+            const correctAnswerIndex = currentQuestion.correct;
+            const storedAnswerIndex = userAnswers[currentQuestionIndex];
+
+            if (index === correctAnswerIndex) {
+                li.classList.add('correct');
+            }
+            if (index === storedAnswerIndex && storedAnswerIndex !== correctAnswerIndex) {
+                li.classList.add('incorrect');
+            }
+        }
+        optionsListEl.appendChild(li);
+    });
+
+    if (userAnswers[currentQuestionIndex] !== null) {
+        showFeedback();
+    }
+    
+    progressTextEl.innerText = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+    updateNavigationPalette();
+}
+
+function selectAnswer(e) {
+    if (userAnswers[currentQuestionIndex] !== null) return; 
+
+    const selectedOption = e.target;
+    const selectedAnswerIndex = parseInt(selectedOption.dataset.index);
+    userAnswers[currentQuestionIndex] = selectedAnswerIndex;
+
+    const currentQuestion = quizData[currentQuestionIndex];
+    const correctAnswerIndex = currentQuestion.correct;
+
+    if (selectedAnswerIndex === correctAnswerIndex) {
+        selectedOption.classList.add('correct');
+    } else {
+        selectedOption.classList.add('incorrect');
+        optionsListEl.children[correctAnswerIndex].classList.add('correct');
+    }
+    
+    Array.from(optionsListEl.children).forEach(child => {
+        child.removeEventListener('click', selectAnswer);
+        child.classList.add('no-hover');
+    });
+
+    showFeedback();
+    nextBtn.disabled = false;
+    updateNavigationPalette();
+}
+
+function showFeedback() {
+    const currentQuestion = quizData[currentQuestionIndex];
+    explanationTextEl.innerHTML = `<b>Correct Answer: ${currentQuestion.options[currentQuestion.correct]}</b><br>${currentQuestion.explanation}`;
+    feedbackEl.classList.add('show');
+}
+
+function showResults(timeIsUp = false) {
+    quizFinished = true;
+    clearInterval(timerInterval);
+    
+    let finalScore = 0;
+    for (let i = 0; i < quizData.length; i++) {
+        if (userAnswers[i] === quizData[i].correct) {
+            finalScore++;
+        }
+    }
+
+    let resultMessage = timeIsUp ? `<h2>Time's Up!</h2>` : `<h2>Quiz Completed!</h2>`;
+
+    quizContainer.innerHTML = `
+        <div id="header">
+            ${resultMessage}
+        </div>
+        <div id="question-area" style="text-align: center;">
+            <p style="font-size: 1.5em; margin: 20px;">Your final score is</p>
+            <p style="font-size: 3em; font-weight: bold; color: #4A90E2;">${finalScore} out of ${quizData.length}</p>
+            <button id="restart-btn" style="background-color: #4A90E2; color: white; border: none; padding: 15px 30px; border-radius: 5px; cursor: pointer; font-size: 1.2em; margin-top: 20px;">Restart Quiz</button>
+        </div>
+    `;
+    document.getElementById('restart-btn').addEventListener('click', () => {
+        location.reload();
+    });
+}
+
+nextBtn.addEventListener('click', () => {
+    if (currentQuestionIndex < quizData.length - 1) {
+        currentQuestionIndex++;
+        loadQuestion();
+    } else {
+        showResults();
+    }
+});
+
+backBtn.addEventListener('click', () => {
+    if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        loadQuestion();
+    }
+});
+
+// Initial load
+renderNavigationPalette();
+loadQuestion();
+startTimer();
+
+</script>
+</body>
+</html>
